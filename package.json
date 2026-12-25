@@ -23,7 +23,7 @@
     "@astrojs/react": "4.1.6",
     "@astrojs/vercel": "8.2.11",
     "@propelauth/base-elements": "^0.0.16",
-    "@propelauth/node": "^2.1.0",
+    "@propelauth/node": "^2.1.39",
     "@propelauth/react": "2.1.0-beta.4",
     "@resvg/resvg-js": "^2.4.1",
     "@t3-oss/env-core": "^0.6.0",
@@ -34,7 +34,6 @@
     "@trpc/server": "^10.34.0",
     "@types/cookie": "^0.5.1",
     "@types/js-cookie": "^3.0.3",
-    "@types/jsonwebtoken": "^9.0.2",
     "@types/react": "^18.0.21",
     "@types/react-dom": "^18.0.6",
     "astro": "5.1.8",
@@ -44,9 +43,9 @@
     "drizzle-kit": "^0.24.0",
     "drizzle-orm": "^0.33.0",
     "fogbender-react": "^0.2.11",
+    "jose": "^6.3.1",
     "jotai": "^2.2.2",
     "js-cookie": "^3.0.5",
-    "jsonwebtoken": "^9.0.1",
     "nanoid": "^3.3.8",
     "postgres": "^3.4.4",
     "posthog-js": "^1.69.0",
@@ -87,7 +86,8 @@
     "typescript-eslint": "^8.0.1"
   },
   "engines": {
-    "node": ">=22.14.0"
+    "node": ">=22.14.0",
+    "pnpm": "10.34.6"
   },
   "packageManager": "pnpm@10.34.6+sha512.7e1ae66a83a9143c118cc1944f37cc4f2b8acddeda4b001cfa78908f6e46e45e15292739ca6c9d026426cc757e9318cc98c5551d6a16c165097b0028ba87b4e6"
 }

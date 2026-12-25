@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server';
 import { serialize } from 'cookie';
-import jwt from 'jsonwebtoken';
+import { decodeJwt, type JWTPayload } from 'jose';
 import { z } from 'zod';
 
 import { AUTH_COOKIE_NAME, HTTP_ONLY_AUTH_COOKIE_NAME } from '../../../constants';
@@ -43,9 +43,10 @@ export const authRouter = createTRPCRouter({
 				return 'session cleared';
 			}
 
-			const decodedJwt = jwt.decode(input.accessToken);
-			// console.log(decodedJwt);
-			if (!decodedJwt || typeof decodedJwt === 'string') {
+			let decodedJwt: JWTPayload;
+			try {
+				decodedJwt = decodeJwt(input.accessToken);
+			} catch {
 				reset();
 				throw new TRPCError({
 					code: 'UNAUTHORIZED',
