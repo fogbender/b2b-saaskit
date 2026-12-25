@@ -60,16 +60,14 @@ B2B companies are fairly common - for example, over 40% of <a href="https://www.
 
 1. Install prerequisites
 
-   - Node.js 22.14 or Node.js 24. See more in [Astro docs](https://docs.astro.build/en/install-and-setup/#prerequisites)
-   - Corepack, which pins pnpm 10 from the `packageManager` field. Node 24 still bundles Corepack as experimental. Node 25+ does not ship it, so install it first with `npm i -g corepack`
+   - Node.js 22.14 or newer (CI builds on Node.js 24 and 26). See more in [Astro docs](https://docs.astro.build/en/install-and-setup/#prerequisites)
+   - pnpm 10.34.6: `npm install -g pnpm@10.34.6`. See [pnpm docs](https://pnpm.io/installation) for other ways to install it
 
 2. Clone repo, start app
 
 ```
 git clone https://github.com/fogbender/b2b-saaskit.git
 cd b2b-saaskit
-corepack enable
-corepack install
 pnpm install
 pnpm dev
 ```

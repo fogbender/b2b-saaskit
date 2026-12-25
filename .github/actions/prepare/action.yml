@@ -1,5 +1,10 @@
 description: Prepares the repo for a typical CI job
 
+inputs:
+  node-version:
+    default: '24'
+    description: Node.js version to use
+
 name: Prepare
 runs:
   steps:
@@ -7,7 +12,7 @@ runs:
     - uses: actions/setup-node@v4
       with:
         cache: pnpm
-        node-version: '24'
+        node-version: ${{ inputs.node-version }}
     - name: Install dependencies
       run: pnpm install --frozen-lockfile
       shell: bash

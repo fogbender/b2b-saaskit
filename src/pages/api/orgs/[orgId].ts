@@ -1,19 +1,11 @@
-import { handleError, initBaseAuth, type UserMetadata } from '@propelauth/node';
+import { handleError, type UserMetadata } from '@propelauth/node';
 import type { APIRoute } from 'astro';
 
-import { serverEnv } from '../../../t3-env';
+import { propelauth } from '../../../lib/propelauth';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ params, request }) => {
-	const propelauth = initBaseAuth({
-		authUrl: serverEnv.PUBLIC_AUTH_URL,
-		apiKey: serverEnv.PROPELAUTH_API_KEY,
-		manualTokenVerificationMetadata: {
-			verifierKey: serverEnv.PROPELAUTH_VERIFIER_KEY,
-			issuer: serverEnv.PUBLIC_AUTH_URL,
-		},
-	});
 	const token = request.headers.get('Authorization');
 	try {
 		if (!token) {
