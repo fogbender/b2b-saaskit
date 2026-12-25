@@ -13,10 +13,20 @@ export async function trackEvent(userOrSession: User | Session, event: string) {
 		const client = new PostHog(serverEnv.PUBLIC_POSTHOG_KEY);
 		const { distinctId, properties } = (() => {
 			if ('userId' in userOrSession) {
-				const { orgIdToOrgMemberInfo: _, ...user } = userOrSession;
+				const user = userOrSession;
 				return {
 					distinctId: user.userId,
-					properties: user,
+					// Explicit list, so that fields added by @propelauth/node upgrades are not sent to PostHog
+					properties: {
+						userId: user.userId,
+						email: user.email,
+						firstName: user.firstName,
+						lastName: user.lastName,
+						username: user.username,
+						legacyUserId: user.legacyUserId,
+						impersonatorUserId: user.impersonatorUserId,
+						metadata: user.metadata,
+					},
 				};
 			} else {
 				const session = userOrSession;
