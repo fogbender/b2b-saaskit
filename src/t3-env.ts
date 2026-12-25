@@ -1,8 +1,8 @@
-import { createEnv, type Simplify } from '@t3-oss/env-core';
+import { createEnv } from '@t3-oss/env-core';
 import { z } from 'zod';
 
-// in case if the script was imported from node like in case of migrations
-const runtimeEnv = import.meta.env || process.env;
+// Read process.env only. Passing the whole Vite env object here makes the build write server secrets into the bundle.
+const runtimeEnv = process.env;
 
 const clientPrefix = 'PUBLIC_' as const;
 
@@ -36,7 +36,7 @@ export const serverEnv = createEnv({
 		!!runtimeEnv.SKIP_ENV_VALIDATION &&
 		runtimeEnv.SKIP_ENV_VALIDATION !== 'false' &&
 		runtimeEnv.SKIP_ENV_VALIDATION !== '0',
-	onValidationError: (zodError) => {
+	onValidationError: (issues) => {
 		// we can't use internal AstroError directly unfortunatelly https://github.com/withastro/astro/blob/c459b81785b8bbdd07c3d27b471990e8ffa656df/packages/astro/src/core/errors/errors.ts#L32
 		class AstroError extends Error {
 			constructor(
@@ -46,9 +46,8 @@ export const serverEnv = createEnv({
 				super(message);
 			}
 		}
-		const { fieldErrors } = zodError.flatten();
-		const errorString = Object.entries(fieldErrors)
-			.map(([key, value]) => `\n - ${key} ${value}`)
+		const errorString = issues
+			.map(({ path, message }) => `\n - ${path?.join('.')} ${message}`)
 			.join('');
 		const error = new AstroError('❌ Invalid environment variables: ' + errorString);
 		if (import.meta.env.DEV) {
@@ -63,6 +62,9 @@ export const serverEnv = createEnv({
 		throw error;
 	},
 });
+
+// flattens a type for readable editor hints, @t3-oss/env-core no longer exports it
+export type Simplify<T> = { [P in keyof T]: T[P] } & {};
 
 type PickByPrefix<T, TPrefix extends string> = {
 	[TKey in keyof T as TKey extends `${TPrefix}${string}` ? TKey : never]: T[TKey];

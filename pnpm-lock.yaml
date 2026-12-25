@@ -30,8 +30,8 @@ importers:
         specifier: ^2.4.1
         version: 2.4.1
       '@t3-oss/env-core':
-        specifier: ^0.6.0
-        version: 0.6.0(typescript@5.5.4)(zod@3.24.1)
+        specifier: ^0.13.11
+        version: 0.13.11(typescript@5.5.4)(zod@3.24.1)
       '@tanstack/react-query':
         specifier: ^4.29.5
         version: 4.29.19(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1563,11 +1563,22 @@ packages:
     engines: {node: '>= 8.0.0'}
     hasBin: true
 
-  '@t3-oss/env-core@0.6.0':
-    resolution: {integrity: sha512-3FkPAba069WRZVVab/sB1m3eSGn/rZeypx5k+sWEu1d+k0OQdRDnvFS+7MtxYgqVrwaRk3b7yVnX2dgSPVmWPQ==}
+  '@t3-oss/env-core@0.13.11':
+    resolution: {integrity: sha512-sM7GYY+KL7H/Hl0BE0inWfk3nRHZOLhmVn7sHGxaZt9FAR6KqREXAE+6TqKfiavfXmpRxO/OZ2QgKRd+oiBYRQ==}
     peerDependencies:
-      typescript: '>=4.7.2'
-      zod: ^3.0.0
+      arktype: ^2.1.0
+      typescript: '>=5.0.0'
+      valibot: ^1.0.0-beta.7 || ^1.0.0
+      zod: ^3.24.0 || ^4.0.0
+    peerDependenciesMeta:
+      arktype:
+        optional: true
+      typescript:
+        optional: true
+      valibot:
+        optional: true
+      zod:
+        optional: true
 
   '@tailwindcss/typography@0.5.9':
     resolution: {integrity: sha512-t8Sg3DyynFysV9f4JDOVISGsjazNb48AeIYQwcL+Bsq5uf4RYL75C1giZ43KISjeDGBaTN3Kxh7Xj/vRSMJUUg==}
@@ -5507,8 +5518,8 @@ snapshots:
       fflate: 0.7.4
       string.prototype.codepointat: 0.2.1
 
-  '@t3-oss/env-core@0.6.0(typescript@5.5.4)(zod@3.24.1)':
-    dependencies:
+  '@t3-oss/env-core@0.13.11(typescript@5.5.4)(zod@3.24.1)':
+    optionalDependencies:
       typescript: 5.5.4
       zod: 3.24.1
 
