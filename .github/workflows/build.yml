@@ -1,0 +1,26 @@
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout actions
+        uses: actions/checkout@v4
+      - name: Prepare actions
+        uses: ./.github/actions/prepare
+      - name: Build
+        run: pnpm build
+        env:
+          # Dummy values, not secrets: the build only checks that the variables required by src/t3-env.ts are set
+          DATABASE_URL: postgres://dummy:dummy@localhost:5432/dummy
+          PROPELAUTH_API_KEY: dummy
+          PROPELAUTH_VERIFIER_KEY: dummy
+          PUBLIC_AUTH_URL: https://auth.example.com
+
+name: Build
+
+on:
+  pull_request: ~
+  merge_group: ~
+
+  push:
+    branches:
+      - main
