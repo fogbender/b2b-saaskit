@@ -8,7 +8,6 @@ import checker from 'vite-plugin-checker';
 
 // Server code reads process.env only, so load local env files into it. Variables that are already set win.
 for (const file of ['.env.local', '.env']) {
-	// @ts-expect-error available since Node 20.12, but the installed @types/node is older
 	if (existsSync(file)) process.loadEnvFile(file);
 }
 
