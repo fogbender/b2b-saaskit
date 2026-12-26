@@ -31,8 +31,8 @@ for (const slug of checksOrder) {
 	const step = await getEntry('setup', slug);
 	if (!step) continue;
 	const stepDone = step.data.needsEnv.every((x) => {
-		const value = process.env[x] || import.meta.env[x];
-		return value !== undefined && value !== false;
+		// PROD is set by Vite, everything else is a real environment variable
+		return x === 'PROD' ? import.meta.env.PROD : process.env[x] !== undefined;
 	});
 	if (!stepDone && firstFail == '') {
 		firstFail = step.slug;
