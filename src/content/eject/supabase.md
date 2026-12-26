@@ -7,13 +7,13 @@ We use Supabase just as a database, so it's fairly easy to replace it with somet
 It's easiest to replace Supabase with another cloud Postgres database:
 
 - Change `DATABASE_URL` to a new URL provided by your database provider (this could be a local instance of Postgres)
-- Remove RLS-specific code from migrations:
+- Before running `pnpm migrate` on the new database, remove RLS-specific code from the migrations in `src/db/*.sql`. Remove these two lines for every table, otherwise the migration fails because regular Postgres doesn't have the `service_role` role. You can also skip the Row Level Security step when you add new tables:
 
 ```diff
-- ALTER TABLE your_table_name ENABLE ROW LEVEL SECURITY;
-- CREATE POLICY "service" ON "public"."prompt_likes" AS PERMISSIVE FOR ALL TO your_table_name USING (true);
+- ALTER TABLE prompt_likes ENABLE ROW LEVEL SECURITY;
+- CREATE POLICY "service" ON "public"."prompt_likes" AS PERMISSIVE FOR ALL TO service_role USING (true);
 ```
 
-If you'd like to use a different database that is [supported by Drizzle ORM](https://orm.drizzle.team/docs/installation-and-db-connection) - like PostgreSQL, MySQL, SQLite, including local and services - change `src/db/schema.ts` and `src/db/db.ts` according to documentation.
+If you'd like to use a different database that is [supported by Drizzle ORM](https://orm.drizzle.team/docs/installation-and-db-connection) - like PostgreSQL, MySQL, SQLite, including local and services - change `src/db/schema.ts`, `src/db/db.ts`, `src/db/scripts/migrate.ts`, and `drizzle.config.ts` according to documentation. The existing migrations only work with Postgres, so you'd have to generate new ones.
 
-To completely remove the database, see the bottom of the "Replacing Drizzle ORM" section.
+We don't have instructions for completely removing the database yet.
