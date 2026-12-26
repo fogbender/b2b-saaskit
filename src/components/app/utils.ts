@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { useAuthInfo } from '../propelauth';
+import { useAuthInfo } from '../../lib/auth/client';
 import type { RouterOutput } from '../trpc';
 
 export type Message = { role: 'user' | 'assistant' | 'system'; content: string };

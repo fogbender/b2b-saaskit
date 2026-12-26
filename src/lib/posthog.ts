@@ -1,14 +1,14 @@
-import type { User } from '@propelauth/node';
 import { PostHog } from 'posthog-node';
 
 import { serverEnv } from '../t3-env';
+import type { User } from './auth/types';
 
-type Session = {
+type AnonymousSession = {
 	sessionId: string;
 	ipAddress: string;
 };
 
-export async function trackEvent(userOrSession: User | Session, event: string) {
+export async function trackEvent(userOrSession: User | AnonymousSession, event: string) {
 	if (serverEnv.PUBLIC_POSTHOG_KEY) {
 		const client = new PostHog(serverEnv.PUBLIC_POSTHOG_KEY);
 		const { distinctId, properties } = (() => {
@@ -16,7 +16,7 @@ export async function trackEvent(userOrSession: User | Session, event: string) {
 				const user = userOrSession;
 				return {
 					distinctId: user.userId,
-					// Explicit list, so that fields added by @propelauth/node upgrades are not sent to PostHog
+					// Explicit list, so that new User fields are not sent to PostHog
 					properties: {
 						userId: user.userId,
 						email: user.email,

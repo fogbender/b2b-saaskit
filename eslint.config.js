@@ -5,6 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import tseslint from 'typescript-eslint';
 
+const authBoundaryMessage = 'Import from src/lib/auth instead of the PropelAuth SDK.';
+
 export default tseslint.config(
 	{
 		ignores: [
@@ -67,6 +69,27 @@ export default tseslint.config(
 			'no-mixed-spaces-and-tabs': 'off',
 			'padding-line-between-statements': 'off',
 			'@typescript-eslint/padding-line-between-statements': 'off',
+		},
+	},
+	{
+		// Only the auth boundary can use the PropelAuth SDK, everything else should import from src/lib/auth
+		ignores: ['src/lib/auth/**'],
+		rules: {
+			// import and export declarations, including type-only ones
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{ patterns: [{ regex: '^@propelauth(/|$)', message: authBoundaryMessage }] },
+			],
+			// import('...'), typeof import('...') and require('...')
+			'no-restricted-syntax': [
+				'error',
+				...[
+					'ImportExpression[source.value=/^@propelauth\\u002F/]',
+					'ImportExpression > TemplateLiteral.source[quasis.0.value.raw=/^@propelauth\\u002F/]',
+					'TSImportType[argument.literal.value=/^@propelauth\\u002F/]',
+					"CallExpression[callee.name='require'][arguments.0.value=/^@propelauth\\u002F/]",
+				].map((selector) => ({ selector, message: authBoundaryMessage })),
+			],
 		},
 	},
 	{

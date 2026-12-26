@@ -1,7 +1,7 @@
 import { env } from '../config';
+import { AuthProvider, Signup as SignupManager } from '../lib/auth/client';
+import { PropelAuthCSS } from '../lib/auth/PropelAuthCSS';
 import { usePersistReturnUrl, useRedirectToYourProduct } from './app/utils';
-import { AuthProvider, Signup as SignupManager } from './propelauth';
-import { PropelAuthCSS } from './PropelAuthCSS';
 
 export function Signup() {
 	usePersistReturnUrl();

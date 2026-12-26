@@ -1,6 +1,6 @@
 import { env } from '../config';
-import { AuthProvider, LoginPasswordless } from './propelauth';
-import { PropelAuthCSS } from './PropelAuthCSS';
+import { AuthProvider, LoginPasswordless } from '../lib/auth/client';
+import { PropelAuthCSS } from '../lib/auth/PropelAuthCSS';
 
 export function Login() {
 	return (

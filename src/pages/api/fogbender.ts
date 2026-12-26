@@ -1,8 +1,7 @@
-import { handleError } from '@propelauth/node';
 import type { APIRoute } from 'astro';
 import { SignJWT } from 'jose';
 
-import { propelauth } from '../../lib/propelauth';
+import { authErrorResponse, requireOrg } from '../../lib/auth/server';
 import { serverEnv } from '../../t3-env';
 import type { FogbenderTokenResponse } from '../../types/types';
 
@@ -26,14 +25,11 @@ export const POST: APIRoute = async ({ request }) => {
 		}
 
 		// make sure we have access to org
-		const { user, orgMemberInfo } = await propelauth.validateAccessTokenAndGetUserWithOrgInfo(
-			token,
-			{ orgId }
-		);
+		const { user, org } = await requireOrg(token, orgId);
 
 		const unsignedToken = {
 			userId: user.userId,
-			customerId: orgMemberInfo.orgId,
+			customerId: org.orgId,
 		};
 
 		const userJWT = await new SignJWT(unsignedToken)
@@ -47,7 +43,6 @@ export const POST: APIRoute = async ({ request }) => {
 		};
 		return new Response(JSON.stringify(responseData), { status: 200 });
 	} catch (e) {
-		const err = handleError(e, { logError: true, returnDetailedErrorToUser: false });
-		return new Response(err.message, { status: err.status });
+		return authErrorResponse(e);
 	}
 };

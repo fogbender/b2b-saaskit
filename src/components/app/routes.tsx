@@ -3,10 +3,10 @@ import { useAtomValue } from 'jotai';
 import { Outlet, type RouteObject } from 'react-router-dom';
 
 import { env } from '../../config';
+import { AuthProvider } from '../../lib/auth/client';
 import type { Helpers } from '../../lib/trpc/root';
 import { AuthSync } from '../AuthSync';
 import { FullPageSupport, SupportWidget } from '../fogbender/Support';
-import { AuthProvider } from '../propelauth';
 import type { RouterUtils } from '../trpc';
 import { App } from './App';
 import { CreatePrompt } from './CreatePrompt';

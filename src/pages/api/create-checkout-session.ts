@@ -1,7 +1,6 @@
-import { handleError } from '@propelauth/node';
 import type { APIRoute } from 'astro';
 
-import { propelauth } from '../../lib/propelauth';
+import { authErrorResponse, requireOrg } from '../../lib/auth/server';
 import { getStripeConfig, openStripe } from '../../lib/stripe';
 
 export const prerender = false;
@@ -26,7 +25,7 @@ export const POST: APIRoute = async ({ request }) => {
 		}
 
 		// make sure we have access to org
-		await propelauth.validateAccessTokenAndGetUserWithOrgInfo(token, { orgId });
+		await requireOrg(token, orgId);
 
 		const stripe = openStripe(stripeConfig);
 		const appUrl = new URL('/app/settings', request.url).toString();
@@ -61,7 +60,6 @@ export const POST: APIRoute = async ({ request }) => {
 
 		return new Response(JSON.stringify({ url }));
 	} catch (e) {
-		const err = handleError(e, { logError: true, returnDetailedErrorToUser: false });
-		return new Response(err.message, { status: err.status });
+		return authErrorResponse(e);
 	}
 };

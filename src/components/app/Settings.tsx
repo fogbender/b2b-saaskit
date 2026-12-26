@@ -1,14 +1,12 @@
-import type { UseAuthInfoLoggedInProps } from '@propelauth/react/types/useAuthInfo';
 import { useQueryClient } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import clsx from 'clsx';
 import { useReducer, useState } from 'react';
 
-import { env } from '../../config';
 import { websiteTitle } from '../../constants';
+import { orgPageUrl, useAuthInfo, useRequireActiveOrg } from '../../lib/auth/client';
+import type { LoggedInClientSession } from '../../lib/auth/types';
 import { apiServer, useMutation } from '../client';
-import { useRequireActiveOrg } from '../propelauth';
-import { useAuthInfo } from '../propelauth';
 import { trpc } from '../trpc';
 import { Layout } from './Layout';
 
@@ -65,7 +63,7 @@ export function Settings() {
 	const auth = useAuthInfo();
 
 	const createCheckoutSessionMutation = useMutation({
-		mutationFn: ({ auth }: { auth: UseAuthInfoLoggedInProps }) =>
+		mutationFn: ({ auth }: { auth: LoggedInClientSession }) =>
 			apiServer
 				.url('/api/create-checkout-session')
 				.auth('Bearer ' + auth.accessToken)
@@ -108,7 +106,7 @@ export function Settings() {
 									Keep in mind that having your key here will allow anyone in your{' '}
 									<a
 										className="text-blue-700 underline visited:text-purple-600 hover:text-rose-600"
-										href={env.PUBLIC_AUTH_URL + '/org'}
+										href={orgPageUrl}
 									>
 										Prompts with Friends organization
 									</a>{' '}

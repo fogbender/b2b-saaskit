@@ -2,8 +2,8 @@ import cookie from 'js-cookie';
 import { useEffect, useMemo } from 'react';
 
 import { AUTH_COOKIE_NAME } from '../constants';
+import { useActiveOrg, useAuthInfo } from '../lib/auth/client';
 import { parseJwt } from './jwt';
-import { useActiveOrg, useAuthInfo } from './propelauth';
 import { trpc } from './trpc';
 
 export function AuthSync() {

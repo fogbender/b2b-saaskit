@@ -4,7 +4,7 @@ import { decodeJwt, type JWTPayload } from 'jose';
 import { z } from 'zod';
 
 import { AUTH_COOKIE_NAME, HTTP_ONLY_AUTH_COOKIE_NAME } from '../../../constants';
-import { propelauth } from '../../propelauth';
+import { getSession } from '../../auth/server';
 import { apiProcedure, createTRPCRouter } from '../trpc';
 
 export const authRouter = createTRPCRouter({
@@ -54,10 +54,7 @@ export const authRouter = createTRPCRouter({
 				});
 			}
 
-			const res = await propelauth
-				.validateAccessTokenAndGetUser('Bearer ' + input.accessToken)
-				.then((user) => ({ kind: 'ok' as const, user }))
-				.catch((error) => ({ kind: 'error' as const, error }));
+			const res = await getSession(input.accessToken);
 			if (res.kind === 'error') {
 				reset();
 				throw new TRPCError({

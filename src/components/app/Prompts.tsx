@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { Link } from 'react-router-dom';
 
 import { websiteTitle } from '../../constants';
-import { useRequireActiveOrg } from '../propelauth';
+import { useRequireActiveOrg } from '../../lib/auth/client';
 import { trpc } from '../trpc';
 import { Layout } from './Layout';
 

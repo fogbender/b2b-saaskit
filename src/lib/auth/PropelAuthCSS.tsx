@@ -1,8 +1,10 @@
 import { BaseElements } from '@propelauth/base-elements';
+import propel from '@propelauth/react';
+import * as propel2 from '@propelauth/react';
 import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { BetaComponentLibraryProvider } from './propelauth';
+const { BetaComponentLibraryProvider } = propel || propel2;
 
 export function PropelAuthCSS({ children }: { children: React.ReactNode }) {
 	const css = 'https://unpkg.com/@propelauth/base-elements@0.0.16/dist/default.css';

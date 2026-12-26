@@ -1,5 +1,3 @@
-import type { OrgMemberInfo } from '@propelauth/react';
-import type { UseAuthInfoLoggedInProps } from '@propelauth/react/types/useAuthInfo';
 import {
 	FogbenderConfig,
 	FogbenderHeadlessWidget,
@@ -14,9 +12,10 @@ import { useMatch } from 'react-router-dom';
 
 import { env } from '../../config';
 import { websiteTitle } from '../../constants';
+import { useActiveOrg, useAuthInfo } from '../../lib/auth/client';
+import type { LoggedInClientSession, Org } from '../../lib/auth/types';
 import type { FogbenderTokenResponse } from '../../types/types';
 import { apiServer, queryKeys, useQuery } from '../client';
-import { useActiveOrg, useAuthInfo } from '../propelauth';
 
 export const FullPageSupport = () => {
 	return (
@@ -74,8 +73,8 @@ export const Internal = ({
 	isFloatie,
 	isHeadless,
 }: {
-	auth: UseAuthInfoLoggedInProps;
-	activeOrg: OrgMemberInfo;
+	auth: LoggedInClientSession;
+	activeOrg: Org;
 	widgetId: string;
 	isFloatie: boolean;
 	isHeadless: boolean;

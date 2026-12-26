@@ -1,4 +1,3 @@
-import type { User } from '@propelauth/node';
 import { TRPCError } from '@trpc/server';
 import { and, eq, or, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
@@ -7,10 +6,10 @@ import { z } from 'zod';
 import type { PrivacyLevel } from '../../../components/app/utils';
 import { db } from '../../../db/db';
 import { gptKeys, promptLikes, prompts, sharedKeyRatelimit } from '../../../db/schema';
-import { usersToPublicUserInfo } from '../../../pages/api/orgs/[orgId]';
 import { serverEnv } from '../../../t3-env';
+import { getPublicUsers, isMember } from '../../auth/server';
+import type { Session } from '../../auth/types';
 import { trackEvent } from '../../posthog';
-import { propelauth } from '../../propelauth';
 import { getStripeConfig, searchSubscriptionsByOrgId } from '../../stripe';
 import {
 	apiProcedure,
@@ -42,8 +41,8 @@ export const promptsRouter = createTRPCRouter({
 		)
 		.query(async ({ input, ctx }) => {
 			const user = await ctx.userPromise;
-			const userData = user.kind === 'ok' ? user.user : undefined;
-			const userId = userData?.userId;
+			const session = user.kind === 'ok' ? user : undefined;
+			const userId = session?.user.userId;
 			const res = await db
 				.select({
 					promptId: prompts.promptId,
@@ -77,7 +76,7 @@ export const promptsRouter = createTRPCRouter({
 				...originalPrompt,
 				privacyLevel: validPrivacyLevel.success ? validPrivacyLevel.data : 'private',
 			};
-			const error = checkAccessToPrompt(prompt, userData);
+			const error = checkAccessToPrompt(prompt, session);
 			if (error) {
 				if (error === 'UNAUTHORIZED') {
 					throw new TRPCError({
@@ -91,7 +90,7 @@ export const promptsRouter = createTRPCRouter({
 					});
 				}
 			}
-			const users = await resolvePropelPublicUsers([prompt.userId]);
+			const users = await getPublicUsers([prompt.userId]);
 			const author = users.kind === 'ok' ? users.users[prompt.userId] : undefined;
 			if (!author) {
 				console.error('Error fetching users', users);
@@ -131,7 +130,7 @@ export const promptsRouter = createTRPCRouter({
 			);
 		const userIds = new Set<string>();
 		promptsRes.forEach((x) => userIds.add(x.userId));
-		const users = await resolvePropelPublicUsers([...userIds]);
+		const users = await getPublicUsers([...userIds]);
 		if (users.kind === 'error') {
 			console.error('Error fetching users', users.error);
 		}
@@ -457,25 +456,9 @@ async function rateLimitUpsert(userId: string, currentTimestamp: number) {
 	return limit - first.value + 1;
 }
 
-function resolvePropelAuthUsers(userIds: string[]) {
-	return propelauth
-		.fetchBatchUserMetadataByUserIds(userIds)
-		.then((users) => ({ kind: 'ok' as const, users }))
-		.catch((error) => ({ kind: 'error' as const, error }));
-}
-
-function resolvePropelPublicUsers(userIds: string[]) {
-	return resolvePropelAuthUsers(userIds).then((result) => {
-		if (result.kind === 'ok') {
-			return { ...result, users: usersToPublicUserInfo(result.users) };
-		}
-		return result;
-	});
-}
-
 function checkAccessToPrompt(
 	prompt: { promptId: string; privacyLevel: PrivacyLevel; userId: string; orgId: string },
-	user: User | undefined
+	session: Session | undefined
 ) {
 	const privacyLevel = prompt.privacyLevel;
 
@@ -484,11 +467,11 @@ function checkAccessToPrompt(
 		return undefined;
 	}
 	// you need to be signed in to access private or team prompts
-	if (!user) {
+	if (!session) {
 		return 'UNAUTHORIZED';
 	}
 	// owners can access their own prompts
-	if (prompt.userId === user.userId) {
+	if (prompt.userId === session.user.userId) {
 		return undefined;
 	}
 	// no one else can access private prompts
@@ -497,7 +480,7 @@ function checkAccessToPrompt(
 	}
 	// you need to be in the same team to access team prompts
 	if (privacyLevel === 'team') {
-		const hasAccess = user.orgIdToOrgMemberInfo?.[prompt.orgId] !== undefined;
+		const hasAccess = isMember(session, prompt.orgId);
 		if (hasAccess) {
 			return undefined;
 		}

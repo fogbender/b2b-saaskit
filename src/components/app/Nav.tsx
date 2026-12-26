@@ -2,14 +2,16 @@ import { clsx } from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 
-import { env } from '../../config';
-import { SupportWidget } from '../fogbender/Support';
 import {
+	accountPageUrl,
+	defaultUserPictureUrl,
+	orgPageUrl,
 	saveOrgSelectionToLocalStorage,
 	useLogoutFunction,
 	useRedirectFunctions,
 	useRequireActiveOrg,
-} from '../propelauth';
+} from '../../lib/auth/client';
+import { SupportWidget } from '../fogbender/Support';
 
 export function AppNav() {
 	const menuRef = useRef<HTMLDivElement>(null);
@@ -17,8 +19,7 @@ export function AppNav() {
 	const { auth, activeOrg } = useRequireActiveOrg();
 	const { redirectToOrgPage, redirectToAccountPage } = useRedirectFunctions();
 	const user = auth.loading === false ? auth.user : undefined;
-	const defaultUrl = 'https://img.propelauth.com/2a27d237-db8c-4f82-84fb-5824dfaedc87.png';
-	const pictureUrl = user?.pictureUrl || defaultUrl;
+	const pictureUrl = user?.pictureUrl || defaultUserPictureUrl;
 	const logout = useLogoutFunction();
 
 	const [path, setPath] = useState(undefined as undefined | string);
@@ -97,7 +98,7 @@ export function AppNav() {
 					>
 						<div className="py-1" role="none">
 							<a
-								href={env.PUBLIC_AUTH_URL + '/account'}
+								href={accountPageUrl}
 								onClick={(e) => {
 									e.preventDefault();
 									redirectToAccountPage();
@@ -109,7 +110,7 @@ export function AppNav() {
 							</a>
 							{activeOrg && (
 								<a
-									href={env.PUBLIC_AUTH_URL + '/org'}
+									href={orgPageUrl}
 									onClick={(e) => {
 										e.preventDefault();
 										redirectToOrgPage();
