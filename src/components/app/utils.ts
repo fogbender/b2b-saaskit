@@ -78,13 +78,25 @@ export const usePersistReturnUrl = () => {
 	}, []);
 };
 
+// returnUrl comes from the link, so only accept paths on this site and return them unmodified.
+export function safeReturnUrl(value: string | null) {
+	// One leading slash. Browsers read \ as / and drop tabs and newlines, so those can hide a second one.
+	if (!value || !/^\/(?![/\\])[^\t\n\r]*$/.test(value)) {
+		return null;
+	}
+	// Dot segments can still resolve to a path that starts with //, which the router would treat as a host.
+	const url = new URL(value, window.location.origin);
+	return url.origin === window.location.origin && !url.pathname.startsWith('//') ? value : null;
+}
+
 export const useRedirectToYourProduct = () => {
 	const redirectToYourProduct = useCallback(() => {
 		const search = new URLSearchParams(window.location.search);
-		const returnUrl =
+		const returnUrl = safeReturnUrl(
 			search.get('returnUrl') ||
-			sessionStorage.getItem('returnUrl') ||
-			localStorage.getItem('returnUrl');
+				sessionStorage.getItem('returnUrl') ||
+				localStorage.getItem('returnUrl')
+		);
 		sessionStorage.removeItem('returnUrl');
 		localStorage.removeItem('returnUrl');
 		console.log('redirecting to ', returnUrl);
@@ -102,10 +114,11 @@ export const useNavigateToReturnUrl = () => {
 			return;
 		}
 		const search = new URLSearchParams(window.location.search);
-		const returnUrl =
+		const returnUrl = safeReturnUrl(
 			search.get('returnUrl') ||
-			sessionStorage.getItem('returnUrl') ||
-			localStorage.getItem('returnUrl');
+				sessionStorage.getItem('returnUrl') ||
+				localStorage.getItem('returnUrl')
+		);
 		sessionStorage.removeItem('returnUrl');
 		localStorage.removeItem('returnUrl');
 		if (!returnUrl) {
