@@ -75,7 +75,7 @@ import { z } from 'zod';
 import { ZodError } from 'zod';
 
 import { AUTH_COOKIE_NAME, HTTP_ONLY_AUTH_COOKIE_NAME } from '../../constants';
-import { propelauth } from '../propelauth';
+import { getSession, isMember } from '../auth/server';
 
 const t = initTRPC.context<typeof createTRPCContext>().create({
 	transformer: superjson,
@@ -160,10 +160,7 @@ export const apiProcedure = publicProcedure.use(async ({ ctx, next }) => {
 			return;
 		},
 		userPromise: async () => {
-			return await propelauth
-				.validateAccessTokenAndGetUser('Bearer ' + newCtx.accessToken)
-				.then((user) => ({ kind: 'ok' as const, user }))
-				.catch((error) => ({ kind: 'error' as const, error }));
+			return await getSession(newCtx.accessToken);
 		},
 	});
 	// context is merged, not replaced
@@ -185,7 +182,7 @@ export const authProcedure = apiProcedure.use(async ({ ctx, next }) => {
 
 	// context is merged, not replaced
 	return next({
-		ctx: { user: user.user },
+		ctx: { user: user.user, orgs: user.orgs },
 	});
 });
 
@@ -193,15 +190,10 @@ export const orgProcedure = authProcedure
 	.use(async ({ ctx, rawInput, next }) => {
 		const options = z.object({ orgId: z.string().optional() }).safeParse(rawInput);
 		const requiredOrgId = (options.success && options.data.orgId) || ctx.userOrgId;
-		if (requiredOrgId) {
-			for (const orgId in ctx.user.orgIdToOrgMemberInfo) {
-				const orgMemberInfo = ctx.user.orgIdToOrgMemberInfo[orgId];
-				if (orgMemberInfo?.orgId === requiredOrgId) {
-					return next({
-						ctx: { requiredOrgId },
-					});
-				}
-			}
+		if (requiredOrgId && isMember(ctx, requiredOrgId)) {
+			return next({
+				ctx: { requiredOrgId },
+			});
 		}
 
 		throw new TRPCError({

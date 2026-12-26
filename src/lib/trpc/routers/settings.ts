@@ -1,10 +1,10 @@
-import type { User } from '@propelauth/node';
 import { TRPCError } from '@trpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '../../../db/db';
 import { gptKeys } from '../../../db/schema';
+import type { User } from '../../auth/types';
 import { getStripeConfig, searchSubscriptionsByOrgId } from '../../stripe';
 import { authProcedure, createTRPCRouter, orgProcedure } from '../trpc';
 

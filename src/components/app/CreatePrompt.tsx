@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { websiteTitle } from '../../constants';
-import { useRequireActiveOrg } from '../propelauth';
+import { useRequireActiveOrg } from '../../lib/auth/client';
 import { trpc } from '../trpc';
 import { Layout } from './Layout';
 import { CopyToClipboardBtn, JsonSnippet } from './Prompt';

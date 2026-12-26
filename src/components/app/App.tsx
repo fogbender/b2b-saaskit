@@ -8,7 +8,7 @@ import {
 	useActiveOrg,
 	useAuthInfo,
 	useRedirectFunctions,
-} from '../propelauth';
+} from '../../lib/auth/client';
 import { Layout } from './Layout';
 import { propelAuthAtom } from './store';
 import { useNavigateToReturnUrl } from './utils';
