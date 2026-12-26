@@ -1,38 +1,106 @@
+// WORKOS PROTOTYPE, DO NOT MERGE.
 // Server-only entry point of the auth boundary, it uses secrets. Browser code should import from ./client
-import {
-	handleError,
-	initBaseAuth,
-	type User as PropelAuthUser,
-	type UserMetadata as PropelAuthUserMetadata,
-} from '@propelauth/node';
+import { NotFoundException, WorkOS } from '@workos-inc/node';
 
 import { serverEnv } from '../../t3-env';
 import type { Org, PublicUser, Session, User } from './types';
 
-const propelauth = initBaseAuth({
-	authUrl: serverEnv.PUBLIC_AUTH_URL,
-	apiKey: serverEnv.PROPELAUTH_API_KEY,
-	manualTokenVerificationMetadata: {
-		verifierKey: serverEnv.PROPELAUTH_VERIFIER_KEY,
-		issuer: serverEnv.PUBLIC_AUTH_URL,
-	},
-});
+class AuthError extends Error {
+	constructor(
+		readonly status: 401 | 403,
+		message: string
+	) {
+		super(message);
+	}
+}
 
-// initBaseAuth parses the verifier key in the background, and a malformed key would crash the process
-// with an unhandled rejection. Handle it here; every token validation still rejects with that error.
-propelauth.validateAccessTokenAndGetUser().catch(() => {});
+type Config = { workos: WorkOS; clientId: string };
+let config: Config | undefined;
 
-/** Verifies the access token. Never rejects, a missing or invalid token resolves to `kind: 'error'`. */
+/** Throws when the config is missing or unsafe, every caller turns that into a rejected session. */
+function getConfig(): Config {
+	if (config) return config;
+	const { WORKOS_API_KEY, WORKOS_CLIENT_ID, WORKOS_ISSUER, WORKOS_EMULATOR_URL } = serverEnv;
+	if (!WORKOS_API_KEY || !WORKOS_CLIENT_ID) {
+		throw new Error('WORKOS_API_KEY and WORKOS_CLIENT_ID are required');
+	}
+	const emulator = WORKOS_EMULATOR_URL ? new URL(WORKOS_EMULATOR_URL) : undefined;
+	if (emulator && emulator.hostname !== 'localhost') {
+		throw new Error('WORKOS_EMULATOR_URL must point to localhost');
+	}
+	if (emulator && process.env.VERCEL) {
+		throw new Error('WORKOS_EMULATOR_URL is not allowed in deployments');
+	}
+	const origin = emulator?.origin ?? 'https://api.workos.com';
+	config = {
+		clientId: WORKOS_CLIENT_ID,
+		workos: new WorkOS({
+			apiKey: WORKOS_API_KEY,
+			clientId: WORKOS_CLIENT_ID,
+			issuer: WORKOS_ISSUER ?? `${origin}/user_management/${WORKOS_CLIENT_ID}`,
+			...(emulator && {
+				apiHostname: emulator.hostname,
+				port: Number(emulator.port) || 80,
+				https: false,
+			}),
+		}),
+	};
+	return config;
+}
+
+async function verify(accessToken: string | undefined) {
+	const { workos, clientId } = getConfig();
+	if (!accessToken) throw new AuthError(401, 'No access token');
+	// checks signature, exp, iss and that this is a user token. Null means invalid, it throws if JWKS is unavailable
+	const claims = await workos.userManagement.verifyAccessToken(accessToken);
+	if (!claims) throw new AuthError(401, 'Invalid access token');
+	// there is no aud claim by default, see https://workos.com/docs/authkit/sessions
+	if ((claims as { client_id?: string }).client_id !== clientId) {
+		throw new AuthError(401, 'Access token was issued to another application');
+	}
+	return { workos, claims };
+}
+
+/** WorkOS tokens have neither the user's profile nor the list of organizations, so this calls the API. */
+async function fetchSession(accessToken: string | undefined, orgId?: string): Promise<Session> {
+	const { workos, claims } = await verify(accessToken);
+	const memberships = await workos.userManagement
+		.listOrganizationMemberships({
+			userId: claims.sub,
+			organizationId: orgId,
+			statuses: ['active'],
+			// no `limit` here: autoPagination() returns only the first page when it is set
+		})
+		.then((list) => list.autoPagination());
+	const profile = memberships[0]?.user ?? (await workos.userManagement.getUser(claims.sub));
+	return {
+		user: {
+			userId: profile.id,
+			email: profile.email,
+			firstName: profile.firstName ?? undefined,
+			lastName: profile.lastName ?? undefined,
+			// username: WorkOS has no such field
+			// legacyUserId: the closest one is externalId, but an app that migrates needs it as `userId`
+			// PROTOTYPE STUB: this is an email, not a user ID. WorkOS doesn't expose the ID of the impersonator.
+			impersonatorUserId: (claims.act as { sub?: string } | undefined)?.sub,
+			metadata: profile.metadata,
+		},
+		orgs: memberships.map((m) => ({
+			orgId: m.organizationId,
+			orgName: m.organizationName ?? m.organizationId,
+		})),
+	};
+}
+
+/**
+ * Verifies the access token. Never rejects, a missing or invalid token resolves to `kind: 'error'`.
+ * So does a WorkOS outage, the boundary type can't tell these apart.
+ */
 export function getSession(
 	accessToken: string | undefined
 ): Promise<({ kind: 'ok' } & Session) | { kind: 'error'; error: unknown }> {
-	return propelauth
-		.validateAccessTokenAndGetUser('Bearer ' + accessToken)
-		.then((user) => ({
-			kind: 'ok' as const,
-			user: toUser(user),
-			orgs: Object.values(user.orgIdToOrgMemberInfo ?? {}).map(toOrg),
-		}))
+	return fetchSession(accessToken)
+		.then((session) => ({ kind: 'ok' as const, ...session }))
 		.catch((error: unknown) => ({ kind: 'error' as const, error }));
 }
 
@@ -48,58 +116,61 @@ export async function requireOrg(
 	authorizationHeader: string,
 	orgId: string
 ): Promise<{ user: User; org: Org }> {
-	const { user, orgMemberInfo } = await propelauth.validateAccessTokenAndGetUserWithOrgInfo(
-		authorizationHeader,
-		{ orgId }
-	);
-	return { user: toUser(user), org: toOrg(orgMemberInfo) };
+	const token = /^Bearer (.+)$/i.exec(authorizationHeader)?.[1];
+	const { user, orgs } = await fetchSession(token, orgId);
+	const org = orgs.find((org) => org.orgId === orgId);
+	if (!org) throw new AuthError(403, 'Not a member of the organization');
+	return { user, org };
 }
 
 /** Logs the error and hides its details from the user. Errors unrelated to auth become 401 too. */
 export function authErrorResponse(e: unknown) {
-	const err = handleError(e, { logError: true, returnDetailedErrorToUser: false });
-	return new Response(err.message, { status: err.status });
+	console.error(e);
+	const status = e instanceof AuthError ? e.status : 401;
+	return new Response(status === 403 ? 'Forbidden' : 'Unauthorized', { status });
 }
 
 /** Public profiles by user ID. IDs that the provider doesn't know are missing from the result. */
-export function getPublicUsers(
+export async function getPublicUsers(
 	userIds: string[]
 ): Promise<
 	{ kind: 'ok'; users: { [userId: string]: PublicUser } } | { kind: 'error'; error: unknown }
 > {
-	return propelauth
-		.fetchBatchUserMetadataByUserIds(userIds)
-		.then((users) => ({
-			kind: 'ok' as const,
+	try {
+		const { workos } = getConfig();
+		// WorkOS has no lookup by a list of IDs, so this is one request per user
+		const users = await Promise.all(
+			userIds.map((userId) =>
+				workos.userManagement.getUser(userId).catch((e: unknown) => {
+					if (e instanceof NotFoundException) return undefined;
+					throw e;
+				})
+			)
+		);
+		return {
+			kind: 'ok',
 			users: Object.fromEntries(
-				Object.entries(users).map(([userId, user]) => [userId, toPublicUser(user)])
+				users.flatMap((user) =>
+					user
+						? [
+								[
+									user.id,
+									{
+										userId: user.id,
+										name:
+											[user.firstName, user.lastName].filter(Boolean).join(' ') ||
+											user.name ||
+											undefined,
+										pictureUrl: user.profilePictureUrl ?? undefined,
+										email: user.email,
+									},
+								],
+							]
+						: []
+				)
 			),
-		}))
-		.catch((error: unknown) => ({ kind: 'error' as const, error }));
-}
-
-function toUser(user: PropelAuthUser): User {
-	return {
-		userId: user.userId,
-		email: user.email,
-		firstName: user.firstName,
-		lastName: user.lastName,
-		username: user.username,
-		legacyUserId: user.legacyUserId,
-		impersonatorUserId: user.impersonatorUserId,
-		metadata: user.metadata,
-	};
-}
-
-function toOrg(org: Org): Org {
-	return { orgId: org.orgId, orgName: org.orgName };
-}
-
-function toPublicUser(user: PropelAuthUserMetadata): PublicUser {
-	return {
-		userId: user.userId,
-		name: [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username,
-		pictureUrl: user.pictureUrl,
-		email: user.email,
-	};
+		};
+	} catch (error) {
+		return { kind: 'error', error };
+	}
 }

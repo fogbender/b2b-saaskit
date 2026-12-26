@@ -15,6 +15,14 @@ export const serverEnv = createEnv({
 		// propel auth
 		PROPELAUTH_API_KEY: z.string().min(1),
 		PROPELAUTH_VERIFIER_KEY: z.string().min(1),
+		// WorkOS prototype. Optional here so that the build works without them, but src/lib/auth/server.ts
+		// rejects every session unless both are set.
+		WORKOS_API_KEY: z.string().min(1).optional(),
+		WORKOS_CLIENT_ID: z.string().min(1).optional(),
+		// expected `iss` claim, defaults to the documented one for WORKOS_CLIENT_ID
+		WORKOS_ISSUER: z.string().min(1).optional(),
+		// local emulator only, any host other than localhost is refused
+		WORKOS_EMULATOR_URL: z.string().url().optional(),
 		// optional Fogbender
 		FOGBENDER_SECRET: z.string().min(1).optional(),
 		// optional OpenAI API key
@@ -26,6 +34,9 @@ export const serverEnv = createEnv({
 	client: {
 		// propel auth
 		PUBLIC_AUTH_URL: z.string().min(1),
+		// WorkOS prototype
+		PUBLIC_WORKOS_CLIENT_ID: z.string().min(1).optional(),
+		PUBLIC_WORKOS_EMULATOR_URL: z.string().url().optional(),
 		// fogbender
 		PUBLIC_FOGBENDER_WIDGET_ID: z.string().min(1).optional(),
 		// posthog
