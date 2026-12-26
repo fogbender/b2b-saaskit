@@ -6,8 +6,8 @@ We use Supabase just as a database, so it's fairly easy to replace it with somet
 
 It's easiest to replace Supabase with another cloud Postgres database:
 
-- Change `DATABASE_URL` to a new URL provided by your database provider (this could be a local instance of Postgres)
-- Before running `pnpm migrate` on the new database, remove RLS-specific code from the migrations in `src/db/*.sql`. Remove these two lines for every table, otherwise the migration fails because regular Postgres doesn't have the `service_role` role. You can also skip the Row Level Security step when you add new tables:
+- Change `DATABASE_URL` to a new URL provided by your database provider (this could be a local instance of Postgres). Migrations only create empty tables, so copy any existing data separately
+- Before running `pnpm migrate` on the new database, remove RLS-specific code from the migrations in `src/db/*.sql`. Remove these two lines for every table, otherwise the migration fails because regular Postgres doesn't have the `service_role` role. You can also skip the Row Level Security step when you add new tables. Only do this once none of your environments use Supabase, because new Supabase databases would be created without RLS:
 
 ```diff
 - ALTER TABLE prompt_likes ENABLE ROW LEVEL SECURITY;

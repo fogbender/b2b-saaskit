@@ -54,6 +54,7 @@ export const prerender = true;
 - import { surveysRouter } from './routers/surveys';
 
 export const appRouter = createTRPCRouter({
+	// ...
 	settings: settingsRouter,
 -	surveys: surveysRouter,
 });
